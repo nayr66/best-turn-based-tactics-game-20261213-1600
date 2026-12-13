@@ -5,7 +5,7 @@
 [![reward](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/nayr66/best-turn-based-tactics-game-20261213-1600/reward.svg)](https://make.fun/c/best-turn-based-tactics-game-20261213-1600)
 
 A complete turn-based tactics game for the
-[make.fun best turn-based tactics game bounty](https://make.fun/c/best-turn-based-tactics-game-20261213-1600).
+[make.fun best turn-based tactics game bounty](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600).
 Your wardens hold a flooding valley of channels and banks. Every tile
 has an elevation, the water level rises as rounds pass, and any unit
 standing beside a floodgate can open it: the water jumps a level at
