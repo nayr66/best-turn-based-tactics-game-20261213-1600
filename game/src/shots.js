@@ -55,9 +55,8 @@ export function stageShot(shot) {
     foes[4].x = players[1].x; foes[4].y = players[1].y - 1;
     foes[0].boss = true; foes[0].name += ' Captain'; foes[0].level = 12;
     applyFlood(state);
-    foes.forEach((f, i) => {
-      if (i < 5) state.fx.push({ x: f.x, y: f.y, text: 'SOAKED', color: '#2e7fc2', until: performance.now() + 60000 });
-    });
+    // No floating SOAKED labels on the cover: the blue low ground and
+    // the panel already say it, and the board must stay readable.
     setTurnOrder(state, players[1].id);
     state.hover = { x: foes[4].x, y: foes[4].y };
     state.log = [

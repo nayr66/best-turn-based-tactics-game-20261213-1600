@@ -205,13 +205,14 @@ export function drawBoard(ctx, state, now) {
   for (const t of state.tiles) {
     drawTerrain(ctx, state, t, o.x + t.x * o.ts, o.y + t.y * o.ts, o.ts, now);
   }
-  // Danger zone: red wash on every tile an enemy can strike next turn.
+  // Danger zone: thin red outline on tiles an enemy can strike next
+  // turn. Outline only — a wash muddies the terrain and hides the grid.
   if (state.screen === 'battle' && !state.result) {
+    ctx.strokeStyle = 'rgba(200,40,40,0.55)'; ctx.lineWidth = 2;
     for (const key of dangerTiles(state)) {
       const [x, y] = key.split(',').map(Number);
       if (!tileAt(state, x, y)) continue;
-      ctx.fillStyle = 'rgba(232,74,58,0.30)';
-      ctx.fillRect(o.x + x * o.ts + 1, o.y + y * o.ts + 1, o.ts - 2, o.ts - 2);
+      ctx.strokeRect(o.x + x * o.ts + 2, o.y + y * o.ts + 2, o.ts - 4, o.ts - 4);
     }
     ctx.fillStyle = 'rgba(160,30,30,0.9)';
     ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
@@ -250,10 +251,10 @@ export function drawBoard(ctx, state, now) {
   for (const u of state.units) if (u.alive) drawUnit(ctx, state, u, now);
   // Telegraphs: dashed red intent lines from foe to its next target.
   if (state.screen === 'battle' && !state.result) {
-    for (const t of telegraphs(state).slice(0, 6)) {
+    for (const t of telegraphs(state).slice(0, 3)) {
       const a = tileCenter(state, t.foe.x, t.foe.y);
       const b = tileCenter(state, t.target.x, t.target.y);
-      ctx.strokeStyle = 'rgba(200,40,40,0.75)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(200,40,40,0.5)'; ctx.lineWidth = 2;
       ctx.setLineDash([6, 5]);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       ctx.setLineDash([]);
