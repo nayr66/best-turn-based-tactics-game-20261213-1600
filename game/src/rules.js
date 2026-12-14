@@ -48,12 +48,59 @@ export function defenseOf(state, unit) {
   return def;
 }
 
+export function flankBonus(state, attacker, defender) {
+  // A friendly unit on the far side of the defender pins it: +2 damage.
+  const dx = Math.sign(defender.x - attacker.x), dy = Math.sign(defender.y - attacker.y);
+  const behind = unitAt(state, defender.x + dx, defender.y + dy);
+  return behind && behind.alive && behind.side === attacker.side ? 2 : 0;
+}
+
 export function previewDamage(state, attacker, defender, power = 0) {
   const at = tileAt(state, attacker.x, attacker.y);
   const dt = tileAt(state, defender.x, defender.y);
   const height = (at ? at.elev : 0) - (dt ? dt.elev : 0);
-  const dmg = Math.max(1, attacker.atk + attacker.buffAtk + power + height - defenseOf(state, defender));
-  return { dmg, height, kills: dmg >= defender.hp };
+  const flank = flankBonus(state, attacker, defender);
+  const dmg = Math.max(1, attacker.atk + attacker.buffAtk + power + height + flank - defenseOf(state, defender));
+  const hit = Math.min(100, 85 + height * 5 + flank * 5 - (defender.soaked ? -10 : 0));
+  const counter = defender.alive && manhattan(attacker, defender) <= defender.range
+    ? Math.max(1, defender.atk + defender.buffAtk - height - defenseOf(state, attacker)) : 0;
+  return { dmg, height, flank, hit, counter, kills: dmg >= defender.hp };
+}
+
+// Every tile some living enemy could strike next turn: the danger zone.
+export function dangerTiles(state) {
+  const danger = new Set();
+  for (const foe of state.units) {
+    if (!foe.alive || foe.side !== 'enemy') continue;
+    for (const key of moveRange(state, foe).keys()) {
+      const [x, y] = key.split(',').map(Number);
+      for (let dx = -foe.range; dx <= foe.range; dx++) {
+        for (let dy = -foe.range; dy <= foe.range; dy++) {
+          if (Math.abs(dx) + Math.abs(dy) <= foe.range) danger.add((x + dx) + ',' + (y + dy));
+        }
+      }
+    }
+    for (let dx = -foe.range; dx <= foe.range; dx++) {
+      for (let dy = -foe.range; dy <= foe.range; dy++) {
+        if (Math.abs(dx) + Math.abs(dy) <= foe.range) danger.add((foe.x + dx) + ',' + (foe.y + dy));
+      }
+    }
+  }
+  return danger;
+}
+
+// What each enemy telegraphs it will do next: nearest warden in reach.
+export function telegraphs(state) {
+  const out = [];
+  for (const foe of state.units) {
+    if (!foe.alive || foe.side !== 'enemy') continue;
+    const targets = state.units.filter((u) => u.alive && u.side === 'player')
+      .sort((a, b) => manhattan(foe, a) - manhattan(foe, b));
+    if (targets.length && manhattan(foe, targets[0]) <= foe.move + foe.range) {
+      out.push({ foe, target: targets[0], dmg: previewDamage(state, foe, targets[0]).dmg });
+    }
+  }
+  return out;
 }
 
 export function dealDamage(state, attacker, defender, power = 0, label = 'hits') {

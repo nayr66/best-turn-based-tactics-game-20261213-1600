@@ -44,17 +44,27 @@ export function stageShot(shot) {
   applyFlood(state);
 
   if (shot === 'cover') {
-    // Sluice Runner active beside the middle gate, range showing.
-    const gate = state.tiles.filter((t) => t.gate)[1] || state.tiles.find((t) => t.gate);
+    // Mid-flood cover: one gate already open, water L2, foes soaked,
+    // Sluice Runner beside the next gate with a forecast showing.
+    state.water = 2;
+    state.gatesOpen = 1;
+    const gates = state.tiles.filter((t) => t.gate);
+    if (gates[0]) { gates[0].gate = false; gates[0].terrain = 'channel'; }
+    const gate = gates[1] || gates[0];
     if (gate) { players[1].x = gate.x - 1; players[1].y = gate.y; }
     foes[4].x = players[1].x; foes[4].y = players[1].y - 1;
+    foes[0].boss = true; foes[0].name += ' Captain'; foes[0].level = 12;
+    applyFlood(state);
+    foes.forEach((f, i) => {
+      if (i < 5) state.fx.push({ x: f.x, y: f.y, text: 'SOAKED', color: '#2e7fc2', until: performance.now() + 60000 });
+    });
     setTurnOrder(state, players[1].id);
     state.hover = { x: foes[4].x, y: foes[4].y };
     state.log = [
-      'Sluice Runner stands at the floodgate — open it!',
-      'Reed Archer hits Pikeman for 6.',
-      'Round 3 — water at level 1, low channel flooded.',
-      'Gate Warden holds the high bank.',
+      'Floodgate open — water level 2, low ground drowned!',
+      'Soaked foes take -2 defense. Strike now!',
+      'Danger zone shows every enemy reach.',
+      'Sluice Runner at the next gate — open it too!',
     ];
   } else if (shot === 'flood') {
     state.water = 2;

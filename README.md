@@ -31,6 +31,13 @@ whoever trusted it. Drown them before the water takes your own bank.
   previews with elevation counted in the open, terrain that matters
   (reeds and stones defend, floodwater slows and soaks), and an
   enemy that climbs out of the flood and opens gates of its own.
+- A red **danger zone** washing every tile an enemy can strike next
+  turn, dashed **telegraphs** naming each foe's intended target and
+  damage, and a full **forecast panel**: damage, hit chance, counter,
+  height and flanking bonuses, soaked defense, foe HP before/after.
+- Every warden carries a **level and gear** (arm, waxed coat, gate
+  key), the squad shares an **inventory** of gate keys, sandbags,
+  mend tonics and reed rope, and victory pays out loot and stars.
 
 ## How to play
 

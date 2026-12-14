@@ -24,6 +24,8 @@ export function makeUnit(classId, side, x, y, boss = false) {
     atk: c.atk + (boss ? 3 : 0), def: c.def, move: c.move,
     range: c.range, spd: c.spd, shape: c.shape, color: c.color,
     abilities: c.abilities, cooldowns: {}, buffDef: 0, buffAtk: 0,
+    level: boss ? 12 : 5 + (c.spd % 5),
+    gear: [c.name.split(' ')[0] + ' arm +2', 'Waxed coat +1 def', 'Gate key x1'],
     moved: false, acted: false, soaked: false, alive: true,
   };
 }
@@ -77,6 +79,7 @@ export function newBattle(mapId) {
     cursor: { x: 0, y: 0 }, hover: null, fx: [], shake: 0,
     unlocked: Number(localStorage.getItem('sluiceward-unlocked') || 1),
     mapCursor: mapId,
+    inventory: [['Gate key', 3], ['Sandbag', 5], ['Mend tonic', 4], ['Reed rope', 2]],
   };
   startRound(state);
   return state;

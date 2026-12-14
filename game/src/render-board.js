@@ -3,7 +3,7 @@
 // at a glance, and a range overlay that never hides the board.
 
 import { tileAt, isFlooded, activeUnit } from './state.js';
-import { moveRange, attackTargets } from './rules.js';
+import { moveRange, attackTargets, dangerTiles, telegraphs } from './rules.js';
 import { DISTRICTS } from './data-maps.js';
 
 export const BOARD = { x: 16, y: 118, w: 868, h: 586 };
@@ -169,7 +169,7 @@ function drawUnit(ctx, state, u, now) {
   drawSilhouette(ctx, u.shape, cx, cy - ts * 0.04, r * 0.62, u.color);
   if (u.boss) {
     ctx.fillStyle = '#f2c94c'; ctx.font = 'bold ' + Math.round(ts * 0.34) + 'px sans-serif';
-    ctx.textAlign = 'center'; ctx.fillText('♛', cx, cy - r - 2);
+    ctx.textAlign = 'center'; ctx.fillText('♛', cx - r - 4, cy - r + 6);
   }
   // HP bar with numbers, soaked droplet, done-greying.
   const bw = ts * 0.86;
@@ -179,6 +179,13 @@ function drawUnit(ctx, state, u, now) {
   ctx.fillRect(cx - bw / 2 + 1, cy + r + 2, (bw - 2) * Math.max(0, u.hp / u.maxHp), 7);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(u.hp + '/' + u.maxHp, cx, cy + r + 9);
+  // Name + level plate so every class reads at a glance.
+  const label = u.name.split(' ').map((w) => w[0]).join('') + ' Lv' + u.level;
+  ctx.font = 'bold 9px sans-serif';
+  const lw = ctx.measureText(label).width + 8;
+  ctx.fillStyle = u.side === 'player' ? 'rgba(29,78,110,0.88)' : 'rgba(122,31,31,0.88)';
+  ctx.beginPath(); ctx.roundRect(cx - lw / 2, cy - r - 14, lw, 12, 4); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(label, cx, cy - r - 4);
   if (u.soaked) {
     ctx.fillStyle = '#2e9be6'; ctx.font = 'bold ' + Math.round(ts * 0.3) + 'px sans-serif';
     ctx.fillText('💧', cx + r, cy - r + 4);
@@ -197,6 +204,18 @@ export function drawBoard(ctx, state, now) {
   ctx.strokeRect(BOARD.x - 6, BOARD.y - 6, BOARD.w + 12, BOARD.h + 12);
   for (const t of state.tiles) {
     drawTerrain(ctx, state, t, o.x + t.x * o.ts, o.y + t.y * o.ts, o.ts, now);
+  }
+  // Danger zone: red wash on every tile an enemy can strike next turn.
+  if (state.screen === 'battle' && !state.result) {
+    for (const key of dangerTiles(state)) {
+      const [x, y] = key.split(',').map(Number);
+      if (!tileAt(state, x, y)) continue;
+      ctx.fillStyle = 'rgba(232,74,58,0.30)';
+      ctx.fillRect(o.x + x * o.ts + 1, o.y + y * o.ts + 1, o.ts - 2, o.ts - 2);
+    }
+    ctx.fillStyle = 'rgba(160,30,30,0.9)';
+    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillStyle='rgba(255,240,240,0.92)'; ctx.fillRect(BOARD.x+2, BOARD.y+2, 252, 16); ctx.fillStyle='rgba(160,30,30,0.95)'; ctx.fillText('▨ DANGER ZONE — enemy reach next turn', BOARD.x + 6, BOARD.y + 14);
   }
   const unit = activeUnit(state);
   if (unit && unit.side === 'player' && state.screen === 'battle' && !state.result) {
@@ -229,6 +248,19 @@ export function drawBoard(ctx, state, now) {
     ctx.strokeRect(o.x + state.hover.x * o.ts + 1, o.y + state.hover.y * o.ts + 1, o.ts - 2, o.ts - 2);
   }
   for (const u of state.units) if (u.alive) drawUnit(ctx, state, u, now);
+  // Telegraphs: dashed red intent lines from foe to its next target.
+  if (state.screen === 'battle' && !state.result) {
+    for (const t of telegraphs(state).slice(0, 6)) {
+      const a = tileCenter(state, t.foe.x, t.foe.y);
+      const b = tileCenter(state, t.target.x, t.target.y);
+      ctx.strokeStyle = 'rgba(200,40,40,0.75)'; ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#c23a3a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('⚠' + t.dmg, (a.x + b.x) / 2, (a.y + b.y) / 2 - 4);
+    }
+  }
   // Floating combat text.
   ctx.textAlign = 'center';
   for (const f of state.fx) {

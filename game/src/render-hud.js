@@ -85,8 +85,8 @@ export function panelButtons(state) {
   const gate = adjacentGate(state, unit, 1);
   if (gate && !unit.acted) {
     buttons.push({ id: 'gate', label: '🌊 OPEN FLOODGATE', sub: 'water rises now — soak the low ground',
-      x: PANEL.x + 12, y, w: PANEL.w - 24, h: 42, color: '#2e7fc2' });
-    y += 48;
+      x: PANEL.x + 12, y, w: PANEL.w - 24, h: 38, color: '#2e7fc2' });
+    y += 44;
   }
   for (const abId of unit.abilities) {
     const ab = ABILITY_BY_ID[abId];
@@ -94,14 +94,14 @@ export function panelButtons(state) {
     buttons.push({
       id: 'ability:' + abId, label: ab.name + (cd ? '  (cd ' + cd + ')' : ''),
       sub: ab.desc, disabled: cd > 0 || unit.acted,
-      x: PANEL.x + 12, y, w: PANEL.w - 24, h: 42,
+      x: PANEL.x + 12, y, w: PANEL.w - 24, h: 38,
       color: state.mode === 'ability:' + abId ? '#f2a81a' : '#3a9e6e',
     });
-    y += 48;
+    y += 44;
   }
   buttons.push({ id: 'wait', label: 'WAIT — end this unit\'s turn  [Space]',
     sub: 'attack: click a red-ringed foe · move: click a yellow tile',
-    x: PANEL.x + 12, y, w: PANEL.w - 24, h: 42, color: '#5a6a7a' });
+    x: PANEL.x + 12, y, w: PANEL.w - 24, h: 38, color: '#5a6a7a' });
   return buttons;
 }
 
@@ -122,9 +122,9 @@ export function drawPanel(ctx, state) {
     ctx.strokeStyle = shown.side === 'player' ? '#2e7fc2' : '#c23a3a'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(x + 52, cy + 48, 32, 0, 7); ctx.fill(); ctx.stroke();
     drawSilhouette(ctx, shown.shape, x + 52, cy + 48, 20, shown.color);
-    text(ctx, shown.name, x + 96, cy + 32, 19, '#20303c', true);
+    text(ctx, shown.name + '  Lv' + shown.level + (shown.boss ? '  ♛ BOSS' : ''), x + 96, cy + 32, 19, '#20303c', true);
     text(ctx, (shown.side === 'player' ? 'YOUR UNIT' : 'ENEMY') +
-      (shown.soaked ? ' · SOAKED -2 def' : ''), x + 96, cy + 52, 12,
+      (shown.soaked ? ' · SOAKED -2 def' : ' · dry'), x + 96, cy + 52, 12,
       shown.soaked ? '#2e7fc2' : '#5a6a7a', true);
     // HP bar
     ctx.fillStyle = '#d8dee2'; ctx.fillRect(x + 96, cy + 60, w - 116, 14);
@@ -139,21 +139,27 @@ export function drawPanel(ctx, state) {
       (isFlooded(state, t) ? ' · FLOODED' : ' · dry'), x + 20, cy + 116, 13,
       isFlooded(state, t) ? '#2e7fc2' : '#5a6a7a');
     text(ctx, 'abilities: ' + shown.abilities.map((id) => ABILITY_BY_ID[id].name).join(' · '),
-      x + 20, cy + 136, 12, '#5a6a7a');
+      x + 20, cy + 132, 12, '#5a6a7a');
+    text(ctx, 'gear: ' + shown.gear.join(' · '), x + 20, cy + 147, 11, '#8c6a1a', true);
     cy += 160;
   }
   // Damage preview when hovering a foe the active unit can hit.
   if (unit && unit.side === 'player' && shown && shown.side === 'enemy' && !unit.acted) {
     const p = previewDamage(state, unit, shown);
     const inRange = Math.abs(unit.x - shown.x) + Math.abs(unit.y - shown.y) <= unit.range;
-    box(ctx, x + 10, y + h - 138, w - 20, 36, inRange ? '#fde8e8' : '#eef1f3', '#c23a3a');
+    box(ctx, x + 10, y + h - 152, w - 20, 58, inRange ? '#fde8e8' : '#eef1f3', '#c23a3a');
+    text(ctx, '⚔ FORECAST — ' + unit.name + ' → ' + shown.name, x + 20, y + h - 132, 13, '#7a1f1f', true);
     text(ctx, inRange
-      ? '⚔ preview: ' + p.dmg + ' dmg' +
-        (p.height ? ' (height ' + (p.height > 0 ? '+' : '') + p.height + ')' : '') +
-        (p.kills ? ' — KILLS!' : ' — click foe to strike')
-      : shown.name + ' is out of range (' + unit.range + ')',
-      x + 20, y + h - 114, 14, '#7a1f1f', true);
-    cy += 48;
+      ? p.dmg + ' dmg · ' + p.hit + '% hit · counter ' + p.counter +
+        (p.kills ? ' · KILLS!' : ' · click foe to strike')
+      : shown.name + ' is out of range (' + unit.range + ') — move closer',
+      x + 20, y + h - 112, 15, '#7a1f1f', true);
+    text(ctx, 'height ' + (p.height > 0 ? '+' : '') + p.height +
+      ' · flank ' + (p.flank ? '+' + p.flank : 'none') +
+      ' · soaked ' + (shown.soaked ? '-2 def' : 'no') +
+      ' · foe HP ' + shown.hp + ' → ' + Math.max(0, shown.hp - p.dmg),
+      x + 20, y + h - 97, 12, '#7a1f1f');
+    cy += 44;
   }
   for (const b of panelButtons(state)) {
     box(ctx, b.x, b.y, b.w, b.h, b.disabled ? '#c9d1d6' : b.color, '#20303c');
@@ -165,10 +171,12 @@ export function drawPanel(ctx, state) {
   const previewShown = unit && unit.side === 'player' && shown && shown.side === 'enemy' && !unit.acted;
   const logY = previewShown ? y + h - 82
     : btns.length ? btns[btns.length - 1].y + btns[btns.length - 1].h + 22 : y + 290;
+  text(ctx, '🎒 ' + state.inventory.map(([n, c]) => n + ' x' + c).join(' · '),
+    x + 14, y + h - 48, 12, '#8c6a1a', true);
   text(ctx, 'click yellow tile = move · red foe = attack · G = gate', x + 14, y + h - 30, 11, '#7a8a94');
   text(ctx, '1/2 = ability · Space = wait · M = campaign map', x + 14, y + h - 13, 11, '#7a8a94');
   text(ctx, 'BATTLE LOG', x + 14, logY, 12, '#5a7a44', true);
-  state.log.slice(0, previewShown ? 2 : 4).forEach((line, i) => {
+  state.log.slice(0, previewShown ? 1 : 4).forEach((line, i) => {
     wrap(ctx, '· ' + line, x + 14, logY + 18 + i * 19, w - 28, 12, '#40505c');
   });
   if (state.banner && performance.now() < state.bannerUntil) {

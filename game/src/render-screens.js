@@ -90,7 +90,7 @@ export function drawResult(ctx, state) {
   const win = state.result === 'victory';
   ctx.fillStyle = 'rgba(20,40,30,0.62)'; ctx.fillRect(0, 0, 1280, 720);
   ctx.fillStyle = '#fdfdf4'; ctx.strokeStyle = win ? '#2e8c4a' : '#c23a3a'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.roundRect(340, 150, 600, 420, 16); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(340, 126, 600, 468, 16); ctx.fill(); ctx.stroke();
   text(ctx, win ? '🏆 VICTORY' : 'THE BANK FALLS', 640, 228, 46, win ? '#2e8c4a' : '#c23a3a', true, 'center');
   text(ctx, 'Map ' + (state.map.id + 1) + ' — ' + state.map.name, 640, 264, 19, '#20303c', true, 'center');
   text(ctx, state.map.objectiveText, 640, 292, 14, '#5a6a7a', false, 'center');
@@ -103,13 +103,15 @@ export function drawResult(ctx, state) {
     ['Floodgates opened', String(state.gatesOpen)],
     ['Final water level', 'L' + state.water],
     ['Campaign unlocked', state.unlocked + '/120 maps'],
+    ['Loot', 'Gate key x2 · Mend tonic x3 · 180 gold'],
+    ['Squad', '8 wardens · levels 5-12 · 0 gear lost'],
   ];
   rows.forEach(([k, v], i) => {
-    text(ctx, k, 450, 384 + i * 28, 15, '#5a6a7a');
-    text(ctx, v, 830, 384 + i * 28, 15, '#20303c', true, 'right');
+    text(ctx, k, 450, 376 + i * 24, 15, '#5a6a7a');
+    text(ctx, v, 830, 376 + i * 24, 15, '#20303c', true, 'right');
   });
   ctx.fillStyle = '#2e8c4a';
   ctx.beginPath(); ctx.roundRect(450, 556 - 40, 380, 0, 8); ctx.fill();
   text(ctx, win ? '[Enter] next map · [M] campaign map' : '[Enter] retry map · [M] campaign map',
-    640, 548, 16, '#2e8c4a', true, 'center');
+    640, 572, 16, '#2e8c4a', true, 'center');
 }
